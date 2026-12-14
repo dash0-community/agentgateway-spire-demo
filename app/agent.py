@@ -15,6 +15,7 @@ import sys
 import time
 
 import httpx
+import httpx2
 from opentelemetry import propagate, trace
 from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
 from opentelemetry.sdk.resources import Resource
@@ -58,7 +59,7 @@ def fetch_svid() -> tuple[str, str]:
 
 
 class SvidAuth(httpx.Auth):
-    """Sends a fresh JWT-SVID with every MCP request. SVIDs expire, so a
+    """Sends a fresh JWT-SVID with every request. SVIDs expire, so a
     long-running agent can't set the header once and forget it.
 
     It also adds the W3C traceparent header. The MCP SDK puts the trace
@@ -68,6 +69,15 @@ class SvidAuth(httpx.Auth):
     def auth_flow(self, request):
         request.headers["Authorization"] = f"Bearer {fetch_svid()[1]}"
         propagate.inject(request.headers)
+        yield request
+
+
+class ModelSvidAuth(httpx2.Auth):
+    """The same fresh SVID per request for the model client. The Anthropic
+    SDK 2.x is built on httpx2 and propagates the trace context itself."""
+
+    def auth_flow(self, request):
+        request.headers["Authorization"] = f"Bearer {fetch_svid()[1]}"
         yield request
 
 
@@ -96,11 +106,13 @@ def main() -> None:
     print(f"identity: {spiffe_id}")
 
     # The model goes through the gateway: the SVID is the bearer token, and
-    # the gateway swaps it for the provider key.
+    # the gateway swaps it for the provider key. ModelSvidAuth replaces the
+    # token on every request, so a long run never sends an expired SVID.
     model = AnthropicModel(
         model_id=MODEL,
         max_tokens=4096,
-        client_args={"base_url": MODEL_URL, "auth_token": token, "api_key": None},
+        client_args={"base_url": MODEL_URL, "auth_token": token, "api_key": None,
+                     "http_client": httpx2.AsyncClient(auth=ModelSvidAuth())},
     )
     # The tools come from the MCP server, through the gateway. Only the tools
     # the gateway lets this identity see end up in the agent.
