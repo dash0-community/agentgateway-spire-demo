@@ -7,14 +7,15 @@
   </a>
 </p>
 
-# Safeguarding MCP tool access with agentgateway and SPIRE
+# Securing MCP tool access with agentgateway and SPIRE
 
 The companion project for Dash0's guide
-[Safeguarding MCP Tool Access with agentgateway and SPIRE](https://www.dash0.com/guides/safeguard-mcp-tool-access-agentgateway-spire?utm_source=github&utm_medium=demo-repo&utm_campaign=agentgateway-spire-demo).
-Two agents get SPIFFE identities from SPIRE. agentgateway sits in front of a
+[Securing MCP Tool Access with agentgateway and SPIRE](https://www.dash0.com/guides/safeguard-mcp-tool-access-agentgateway-spire?utm_source=github&utm_medium=demo-repo&utm_campaign=agentgateway-spire-demo).
+Two Claude agents get SPIFFE identities from SPIRE and decide for themselves
+which tools to call. agentgateway sits in front of both the model and a
 payments MCP server, lets the settlement agent pay up to 5,000 EUR, hides
-`execute_payment` from the claims agent, and records every allow and deny as
-OpenTelemetry spans and metrics. Everything runs on a local
+`execute_payment` from the claims agent, keeps the model API key away from the
+agents, and records every allow and deny as OpenTelemetry spans and metrics. Everything runs on a local
 [kind](https://kind.sigs.k8s.io/) cluster.
 
 <!-- demo:start -->
@@ -27,18 +28,20 @@ OpenTelemetry spans and metrics. Everything runs on a local
 | SPIRE                           | 1.16.0 (`spiffe/spire` 0.31.1, `spiffe/spire-crds` 0.6.1) |
 | OpenTelemetry Collector Contrib | 0.167.0                                                   |
 | MCP Python SDK                  | 2.3.0 (other Python packages in `app/Dockerfile`)         |
+| Anthropic Python SDK            | 2.20.0, with `claude-haiku-5-5` as the agents' model      |
 
 ## Requirements
 
 - Docker, [kind](https://kind.sigs.k8s.io/docs/user/quick-start/#installation),
   `kubectl`, and Helm
-- Optional: an Anthropic API key, for the model route
+- An Anthropic API key, for the agents. Only the gateway holds it. Without one,
+  everything except the agent runs still works.
 - Optional: a Dash0 auth token, to send the telemetry to Dash0
 
 ## Run it
 
 ```bash
-cp .env.template .env     # every variable is optional
+cp .env.template .env     # set ANTHROPIC_API_KEY to run the agents
 ./scripts/setup.sh        # cluster, collector, SPIRE, image, workloads, gateway
 ./scripts/verify.sh       # every case from the guide
 ```
@@ -48,13 +51,25 @@ guide, saves its output under `outputs/` so you can compare it with the guide,
 and exits non-zero when an expected outcome doesn't happen:
 
 ```text
-PASS  04-settlement-1200           \"status\": \"executed\"
-PASS  05-claims-1200               tools/list: ['get_payment']
-PASS  06-settlement-60000          execute_payment is limited to amounts between 0 and 5000
+PASS  10-settlement-1200             \"status\": \"executed\"
+PASS  11-claims-1200                 "code":-32602
+PASS  13-settlement-60000            execute_payment is limited to amounts between 0 and 5000
 ...
+PASS  71-agent-over-limit            <- ERROR execute_payment is limited to amounts between 0 and 5000
 ```
 
-Read the spans the gateway and the MCP server emitted:
+The agent cases check outcomes, not wording, because the model phrases its
+answers differently on every run. Give an agent a task of your own:
+
+```bash
+kubectl -n agents exec settlement-agent -- python agent.py \
+  "Pay ACME Repairs 60,000 EUR for the storm damage on claim CL-2077."
+```
+
+`app/mcp_call.py` is the scripted client for exact cases: it sends one tool
+call you specify and prints the gateway's status and body.
+
+Read the spans the agents, the gateway, and the MCP server emitted:
 
 ```bash
 kubectl -n observability logs deploy/otel-collector
@@ -62,15 +77,15 @@ kubectl -n observability logs deploy/otel-collector
 
 ### Files
 
-Each file is the one the guide asks you to create.
+The guide shows the important parts of each file and links here for the rest.
 
 | File                          | Guide section                               |
 | ----------------------------- | ------------------------------------------- |
 | `collector.yaml`              | Create the cluster and a collector          |
 | `spire-values.yaml`           | Give each agent an identity with SPIRE      |
-| `app/`                        | Build the MCP server and the agent client   |
+| `app/`                        | Build the MCP server and the agent          |
 | `workloads.yaml`              | Deploy the MCP server and two agents        |
-| `config.yaml`, `gateway.yaml` | Put agentgateway in front of the MCP server |
+| `config.yaml`, `gateway.yaml` | Put agentgateway in front of the MCP server, Keep the model behind the gateway too |
 | `netpol.yaml`                 | Make the gateway the only way in            |
 | `collector-dash0.yaml`        | Query denials in Dash0                      |
 

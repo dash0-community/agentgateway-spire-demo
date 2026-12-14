@@ -64,7 +64,7 @@ llm:
       rules:
       - allow: 'jwt.sub in ["spiffe://example.org/ns/agents/sa/settlement-agent", "spiffe://example.org/ns/agents/sa/claims-agent"]'
   models:
-  - name: claude-haiku-4-5
+  - name: claude-haiku-5-5
     provider: anthropic
     params:
       apiKey:

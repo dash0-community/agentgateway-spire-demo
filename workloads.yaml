@@ -85,6 +85,10 @@ spec:
       value: http://agentgateway.gateway.svc.cluster.local:3000/mcp
     - name: MODEL_GATEWAY_URL
       value: http://agentgateway.gateway.svc.cluster.local:4000
+    - name: OTEL_SERVICE_NAME
+      value: settlement-agent
+    - name: OTEL_EXPORTER_OTLP_ENDPOINT
+      value: http://otel-collector.observability.svc.cluster.local:4317
     volumeMounts:
     - name: spiffe-workload-api
       mountPath: /spiffe-workload-api
@@ -116,6 +120,10 @@ spec:
       value: http://agentgateway.gateway.svc.cluster.local:3000/mcp
     - name: MODEL_GATEWAY_URL
       value: http://agentgateway.gateway.svc.cluster.local:4000
+    - name: OTEL_SERVICE_NAME
+      value: claims-agent
+    - name: OTEL_EXPORTER_OTLP_ENDPOINT
+      value: http://otel-collector.observability.svc.cluster.local:4317
     volumeMounts:
     - name: spiffe-workload-api
       mountPath: /spiffe-workload-api
