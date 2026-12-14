@@ -36,10 +36,11 @@ mcp:
       jwks:
         url: http://spire-spiffe-oidc-discovery-provider.spire-server.svc.cluster.local/keys
     # 2. Which tools that caller may use. Tools no rule allows are also
-    #    hidden from tools/list.
+    #    hidden from tools/list. Any pod in the cluster can get an SVID, so
+    #    every rule names the identities it allows.
     mcpAuthorization:
       rules:
-      - allow: 'mcp.tool.name == "get_payment"'
+      - allow: 'mcp.tool.name == "get_payment" && jwt.sub in ["spiffe://example.org/ns/agents/sa/settlement-agent", "spiffe://example.org/ns/agents/sa/claims-agent"]'
       - allow: 'mcp.tool.name == "execute_payment" && jwt.sub == "spiffe://example.org/ns/agents/sa/settlement-agent"'
     # 3. What the arguments may be: a ceiling on the payment amount.
     mcpGuardrails:
