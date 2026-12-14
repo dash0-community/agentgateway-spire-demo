@@ -1,0 +1,127 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: tools
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payments-mcp
+  namespace: tools
+spec:
+  selector:
+    matchLabels: {app: payments-mcp}
+  template:
+    metadata:
+      labels: {app: payments-mcp}
+    spec:
+      containers:
+      - name: server
+        image: mcpguard-demo:0.1
+        # opentelemetry-instrument sets up the OTel SDK from the OTEL_*
+        # variables; the MCP SDK's built-in middleware then emits the spans.
+        command: ["opentelemetry-instrument", "python", "server.py"]
+        env:
+        - name: OTEL_SERVICE_NAME
+          value: payments-mcp
+        - name: OTEL_RESOURCE_ATTRIBUTES
+          value: deployment.environment.name=lab
+        - name: OTEL_EXPORTER_OTLP_ENDPOINT
+          value: http://otel-collector.observability.svc.cluster.local:4317
+        - name: OTEL_EXPORTER_OTLP_PROTOCOL
+          value: grpc
+        - name: OTEL_METRICS_EXPORTER
+          value: none
+        - name: OTEL_LOGS_EXPORTER
+          value: none
+        ports:
+        - containerPort: 8000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: payments-mcp
+  namespace: tools
+spec:
+  selector: {app: payments-mcp}
+  ports:
+  - port: 8000
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: agents
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: settlement-agent
+  namespace: agents
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: claims-agent
+  namespace: agents
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: settlement-agent
+  namespace: agents
+  labels: {app: settlement-agent}
+spec:
+  serviceAccountName: settlement-agent
+  containers:
+  - name: agent
+    image: mcpguard-demo:0.1
+    command: ["sleep", "infinity"]
+    env:
+    - name: SPIFFE_ENDPOINT_SOCKET
+      value: unix:///spiffe-workload-api/spire-agent.sock
+    - name: GATEWAY_AUDIENCE
+      value: spiffe://example.org/ns/gateway/sa/agentgateway
+    - name: MCP_GATEWAY_URL
+      value: http://agentgateway.gateway.svc.cluster.local:3000/mcp
+    - name: MODEL_GATEWAY_URL
+      value: http://agentgateway.gateway.svc.cluster.local:4000
+    volumeMounts:
+    - name: spiffe-workload-api
+      mountPath: /spiffe-workload-api
+      readOnly: true
+  volumes:
+  - name: spiffe-workload-api
+    csi:
+      driver: csi.spiffe.io
+      readOnly: true
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: claims-agent
+  namespace: agents
+  labels: {app: claims-agent}
+spec:
+  serviceAccountName: claims-agent
+  containers:
+  - name: agent
+    image: mcpguard-demo:0.1
+    command: ["sleep", "infinity"]
+    env:
+    - name: SPIFFE_ENDPOINT_SOCKET
+      value: unix:///spiffe-workload-api/spire-agent.sock
+    - name: GATEWAY_AUDIENCE
+      value: spiffe://example.org/ns/gateway/sa/agentgateway
+    - name: MCP_GATEWAY_URL
+      value: http://agentgateway.gateway.svc.cluster.local:3000/mcp
+    - name: MODEL_GATEWAY_URL
+      value: http://agentgateway.gateway.svc.cluster.local:4000
+    volumeMounts:
+    - name: spiffe-workload-api
+      mountPath: /spiffe-workload-api
+      readOnly: true
+  volumes:
+  - name: spiffe-workload-api
+    csi:
+      driver: csi.spiffe.io
+      readOnly: true

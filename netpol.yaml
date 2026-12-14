@@ -1,0 +1,17 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: payments-mcp-only-from-gateway
+  namespace: tools
+spec:
+  podSelector:
+    matchLabels: {app: payments-mcp}
+  policyTypes: [Ingress]
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels: {kubernetes.io/metadata.name: gateway}
+      podSelector:
+        matchLabels: {app: agentgateway}
+    ports:
+    - {protocol: TCP, port: 8000}

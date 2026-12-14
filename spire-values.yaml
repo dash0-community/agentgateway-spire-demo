@@ -1,0 +1,9 @@
+global:
+  spire:
+    trustDomain: example.org
+    clusterName: cc-mcpguard
+    jwtIssuer: http://spire-spiffe-oidc-discovery-provider.spire-server.svc.cluster.local
+spiffe-oidc-discovery-provider:
+  tls:
+    spire:
+      enabled: false

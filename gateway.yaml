@@ -1,0 +1,51 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: agentgateway
+  namespace: gateway
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agentgateway
+  namespace: gateway
+spec:
+  selector:
+    matchLabels: {app: agentgateway}
+  template:
+    metadata:
+      labels: {app: agentgateway}
+    spec:
+      serviceAccountName: agentgateway
+      containers:
+      - name: agentgateway
+        image: cr.agentgateway.dev/agentgateway:v1.8.1
+        args: ["-f", "/etc/agentgateway/config.yaml"]
+        envFrom:
+        - secretRef: {name: agentgateway-session}
+        ports:
+        - {name: mcp, containerPort: 3000}
+        - {name: models, containerPort: 4000}
+        - {name: metrics, containerPort: 15020}
+        readinessProbe:
+          httpGet: {path: /healthz/ready, port: 15021}
+        volumeMounts:
+        - {name: config, mountPath: /etc/agentgateway}
+        - {name: model-key, mountPath: /etc/agentgateway-model, readOnly: true}
+      volumes:
+      - name: config
+        configMap: {name: agentgateway-config}
+      - name: model-key
+        secret: {secretName: model-api-key}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agentgateway
+  namespace: gateway
+spec:
+  selector: {app: agentgateway}
+  ports:
+  - {name: mcp, port: 3000}
+  - {name: models, port: 4000}
+  - {name: metrics, port: 15020}

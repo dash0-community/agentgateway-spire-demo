@@ -1,0 +1,70 @@
+# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+config:
+  metrics:
+    fields:
+      add:
+        caller: jwt.sub   # label every gateway metric with the caller's SPIFFE ID
+
+frontendPolicies:
+  tracing:
+    host: otel-collector.observability.svc.cluster.local:4317
+    protocol: grpc
+    randomSampling: true
+    resources:   # CEL expressions, so string values need inner quotes
+      service.name: '"mcp-gateway"'
+      deployment.environment.name: '"lab"'
+
+gateways:
+  mcp:
+    port: 3000
+  models:
+    port: 4000
+
+mcp:
+  gateways: mcp
+  targets:
+  - name: payments
+    mcp:
+      host: http://payments-mcp.tools.svc.cluster.local:8000/mcp
+  policies:
+    # 1. Who is calling: a JWT-SVID minted by SPIRE for this audience.
+    jwtAuth:
+      mode: strict
+      issuer: http://spire-spiffe-oidc-discovery-provider.spire-server.svc.cluster.local
+      audiences:
+      - spiffe://example.org/ns/gateway/sa/agentgateway
+      jwks:
+        url: http://spire-spiffe-oidc-discovery-provider.spire-server.svc.cluster.local/keys
+    # 2. Which tools that caller may use. Tools no rule allows are also
+    #    hidden from tools/list.
+    mcpAuthorization:
+      rules:
+      - allow: 'mcp.tool.name == "get_payment"'
+      - allow: 'mcp.tool.name == "execute_payment" && jwt.sub == "spiffe://example.org/ns/agents/sa/settlement-agent"'
+    # 3. What the arguments may be: a ceiling on the payment amount.
+    mcpGuardrails:
+      processors:
+      - kind: expression
+        methods: {"tools/call": request}
+        condition: 'mcp.params.name == "execute_payment" && !(mcp.params.arguments.amount > 0 && mcp.params.arguments.amount <= 5000)'
+        reject: "execute_payment is limited to amounts between 0 and 5000"
+
+llm:
+  gateways: models
+  policies:
+    jwtAuth:
+      mode: strict
+      issuer: http://spire-spiffe-oidc-discovery-provider.spire-server.svc.cluster.local
+      audiences:
+      - spiffe://example.org/ns/gateway/sa/agentgateway
+      jwks:
+        url: http://spire-spiffe-oidc-discovery-provider.spire-server.svc.cluster.local/keys
+    authorization:
+      rules:
+      - allow: 'jwt.sub in ["spiffe://example.org/ns/agents/sa/settlement-agent", "spiffe://example.org/ns/agents/sa/claims-agent"]'
+  models:
+  - name: claude-haiku-4-5
+    provider: anthropic
+    params:
+      apiKey:
+        file: /etc/agentgateway-model/ANTHROPIC_API_KEY

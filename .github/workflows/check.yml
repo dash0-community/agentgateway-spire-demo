@@ -1,0 +1,42 @@
+name: check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      # A repo fresh from the template still has its header comment. Its
+      # checks start with the first commit that fills the template in.
+      - name: Template filled in
+        id: filled
+        run: |
+          if grep -q 'Dash0 demo template' README.md; then
+            echo "::notice::README.md is still the unfilled template. Skipping checks."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: No unfilled template placeholders
+        if: steps.filled.outputs.skip != 'true'
+        run: |
+          if grep -rnE '\{\{[A-Z_]+\}\}' --include='*.md' .; then
+            echo "::error::Fill in the template placeholders above."
+            exit 1
+          fi
+
+      - name: README keeps the Dash0 sections
+        if: steps.filled.outputs.skip != 'true'
+        run: |
+          for heading in '## Send it to Dash0' '## About Dash0'; do
+            grep -qxF "$heading" README.md || { echo "::error::README.md is missing '$heading'."; exit 1; }
+          done
+
+      - name: Compose file is valid
+        if: steps.filled.outputs.skip != 'true' && hashFiles('docker-compose.yml', 'compose.yaml') != ''
+        run: |
+          test -f .env || cp .env.example .env 2>/dev/null || touch .env
+          docker compose config --quiet
