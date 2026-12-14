@@ -11,8 +11,8 @@
 
 The companion project for Dash0's guide
 [Securing MCP Tool Access with agentgateway and SPIRE](https://www.dash0.com/guides/safeguard-mcp-tool-access-agentgateway-spire?utm_source=github&utm_medium=demo-repo&utm_campaign=agentgateway-spire-demo).
-Two Claude agents get SPIFFE identities from SPIRE and decide for themselves
-which tools to call. agentgateway sits in front of both the model and a
+Two Claude agents, built with [Strands Agents](https://strandsagents.com/),
+get SPIFFE identities from SPIRE and decide for themselves which tools to call. agentgateway sits in front of both the model and a
 payments MCP server, lets the settlement agent pay up to 5,000 EUR, hides
 `execute_payment` from the claims agent, keeps the model API key away from the
 agents, and records every allow and deny as OpenTelemetry spans and metrics. Everything runs on a local
@@ -28,7 +28,7 @@ agents, and records every allow and deny as OpenTelemetry spans and metrics. Eve
 | SPIRE                           | 1.16.0 (`spiffe/spire` 0.31.1, `spiffe/spire-crds` 0.6.1) |
 | OpenTelemetry Collector Contrib | 0.167.0                                                   |
 | MCP Python SDK                  | 2.3.0 (other Python packages in `app/Dockerfile`)         |
-| Anthropic Python SDK            | 2.20.0, with `claude-haiku-5-5` as the agents' model      |
+| Strands Agents                  | 1.69.0, with `claude-haiku-5-5` as the agents' model      |
 
 ## Requirements
 
