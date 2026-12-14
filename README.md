@@ -31,7 +31,7 @@ OpenTelemetry spans and metrics. Everything runs on a local
 ## Requirements
 
 - Docker, [kind](https://kind.sigs.k8s.io/docs/user/quick-start/#installation),
-  `kubectl`, Helm, and `openssl`
+  `kubectl`, and Helm
 - Optional: an Anthropic API key, for the model route
 - Optional: a Dash0 auth token, to send the telemetry to Dash0
 

@@ -21,8 +21,6 @@ spec:
       - name: agentgateway
         image: cr.agentgateway.dev/agentgateway:v1.8.1
         args: ["-f", "/etc/agentgateway/config.yaml"]
-        envFrom:
-        - secretRef: {name: agentgateway-session}
         ports:
         - {name: mcp, containerPort: 3000}
         - {name: models, containerPort: 4000}

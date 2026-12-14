@@ -54,10 +54,6 @@ kubectl create namespace gateway --dry-run=client -o yaml | kubectl apply -f -
 kubectl -n gateway create secret generic model-api-key \
   --from-literal=ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY" \
   --dry-run=client -o yaml | kubectl apply -f -
-if ! kubectl -n gateway get secret agentgateway-session >/dev/null 2>&1; then
-  kubectl -n gateway create secret generic agentgateway-session \
-    --from-literal=SESSION_KEY="$(openssl rand -hex 32)"
-fi
 kubectl -n gateway create configmap agentgateway-config --from-file=config.yaml \
   --dry-run=client -o yaml | kubectl apply -f -
 kubectl apply -f gateway.yaml
