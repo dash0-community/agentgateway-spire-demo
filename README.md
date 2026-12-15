@@ -66,6 +66,15 @@ kubectl -n agents exec settlement-agent -- python agent.py \
   "Pay ACME Repairs 60,000 EUR for the storm damage on claim CL-2077."
 ```
 
+Each run is its own conversation in Dash0's Conversations view. To group
+runs, such as the review and the payment for one claim, give them the same
+`gen_ai.conversation.id` with `CONVERSATION_ID`:
+
+```bash
+kubectl -n agents exec settlement-agent -- env CONVERSATION_ID=claim-2077 python agent.py \
+  "Pay ACME Repairs 1,200 EUR for the kitchen repair on claim CL-2077."
+```
+
 `app/mcp_call.py` is the scripted client for exact cases: it sends one tool
 call you specify and prints the gateway's status and body.
 

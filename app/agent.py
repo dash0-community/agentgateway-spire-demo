@@ -8,11 +8,15 @@ holds none) and the MCP route (MCP 2026-07-28). Strands traces the agent with
 OpenTelemetry and passes the trace context on, so the model's decision, the
 gateway's verdict and the MCP server's span land in one trace.
 
-Usage: agent.py "<task>" """
+Usage: agent.py "<task>"
+
+Set CONVERSATION_ID to group several runs, such as every run for one claim,
+into one conversation. Without it, each run is a conversation of its own."""
 import json
 import os
 import sys
 import time
+import uuid
 
 import httpx
 import httpx2
@@ -103,7 +107,9 @@ def main() -> None:
     task = sys.argv[1]
     spiffe_id, token = fetch_svid()
     name = spiffe_id.rsplit("/", 1)[-1]
+    conversation_id = os.environ.get("CONVERSATION_ID") or uuid.uuid4().hex
     print(f"identity: {spiffe_id}")
+    print(f"conversation: {conversation_id}")
 
     # The model goes through the gateway: the SVID is the bearer token, and
     # the gateway swaps it for the provider key. ModelSvidAuth replaces the
@@ -130,6 +136,9 @@ def main() -> None:
                            "team. Complete the task with the tools you have. Amounts are "
                            "in EUR. If a tool call fails, say what failed and stop."),
             callback_handler=None,  # print tool calls and the answer ourselves
+            # Strands sets no conversation ID itself. On the invoke_agent span,
+            # it puts the model calls and tool calls below it in the conversation.
+            trace_attributes={"gen_ai.conversation.id": conversation_id},
         )
         agent.hooks.add_callback(AfterToolCallEvent, show_tool_call)
         agent.hooks.add_callback(BeforeModelCallEvent, remember_trace)

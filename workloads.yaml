@@ -91,6 +91,10 @@ spec:
       value: settlement-agent
     - name: OTEL_EXPORTER_OTLP_ENDPOINT
       value: http://otel-collector.observability.svc.cluster.local:4317
+    # Strands records the prompts and answers as gen_ai.input.messages and
+    # gen_ai.output.messages span attributes, which conversation views read.
+    - name: OTEL_SEMCONV_STABILITY_OPT_IN
+      value: gen_ai_latest_experimental,gen_ai_span_attributes_only
     volumeMounts:
     - name: spiffe-workload-api
       mountPath: /spiffe-workload-api
@@ -127,6 +131,10 @@ spec:
       value: claims-agent
     - name: OTEL_EXPORTER_OTLP_ENDPOINT
       value: http://otel-collector.observability.svc.cluster.local:4317
+    # Strands records the prompts and answers as gen_ai.input.messages and
+    # gen_ai.output.messages span attributes, which conversation views read.
+    - name: OTEL_SEMCONV_STABILITY_OPT_IN
+      value: gen_ai_latest_experimental,gen_ai_span_attributes_only
     volumeMounts:
     - name: spiffe-workload-api
       mountPath: /spiffe-workload-api
