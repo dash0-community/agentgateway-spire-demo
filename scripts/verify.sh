@@ -46,7 +46,8 @@ spec:
   serviceAccountName: reporting-agent
   containers:
   - name: agent
-    image: mcpguard-demo:0.1
+    image: localhost/mcpguard-demo:0.1
+    imagePullPolicy: Never
     command: ["sleep", "infinity"]
     env:
     - name: SPIFFE_ENDPOINT_SOCKET

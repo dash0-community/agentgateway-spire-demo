@@ -32,7 +32,7 @@ agents, and records every allow and deny as OpenTelemetry spans and metrics. Eve
 
 ## Requirements
 
-- Docker, [kind](https://kind.sigs.k8s.io/docs/user/quick-start/#installation),
+- Docker or Podman, [kind](https://kind.sigs.k8s.io/docs/user/quick-start/#installation),
   `kubectl`, and Helm
 - An Anthropic API key, for the agents. Only the gateway holds it. Without one,
   everything except the agent runs still works.
@@ -41,7 +41,7 @@ agents, and records every allow and deny as OpenTelemetry spans and metrics. Eve
 ## Run it
 
 ```bash
-cp .env.template .env     # set ANTHROPIC_API_KEY to run the agents
+cp .env.template .env     # optional: ANTHROPIC_API_KEY for the agent cases, DASH0_AUTH_TOKEN for Dash0
 ./scripts/setup.sh        # cluster, collector, SPIRE, image, workloads, gateway
 ./scripts/verify.sh       # every case from the guide
 ```

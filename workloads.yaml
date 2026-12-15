@@ -17,7 +17,8 @@ spec:
     spec:
       containers:
       - name: server
-        image: mcpguard-demo:0.1
+        image: localhost/mcpguard-demo:0.1
+        imagePullPolicy: Never
         # opentelemetry-instrument sets up the OTel SDK from the OTEL_*
         # variables; the MCP SDK's built-in middleware then emits the spans.
         command: ["opentelemetry-instrument", "python", "server.py"]
@@ -74,7 +75,8 @@ spec:
   serviceAccountName: settlement-agent
   containers:
   - name: agent
-    image: mcpguard-demo:0.1
+    image: localhost/mcpguard-demo:0.1
+    imagePullPolicy: Never
     command: ["sleep", "infinity"]
     env:
     - name: SPIFFE_ENDPOINT_SOCKET
@@ -109,7 +111,8 @@ spec:
   serviceAccountName: claims-agent
   containers:
   - name: agent
-    image: mcpguard-demo:0.1
+    image: localhost/mcpguard-demo:0.1
+    imagePullPolicy: Never
     command: ["sleep", "infinity"]
     env:
     - name: SPIFFE_ENDPOINT_SOCKET

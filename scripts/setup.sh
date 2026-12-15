@@ -7,7 +7,9 @@ cd "$(dirname "$0")/.."
 CLUSTER=cc-mcpguard
 SPIRE_CRDS_CHART_VERSION=0.6.1
 SPIRE_CHART_VERSION=0.31.1
-IMAGE=mcpguard-demo:0.1
+IMAGE=localhost/mcpguard-demo:0.1
+# Docker or Podman. kind picks Podman on its own when there is no docker.
+BUILD=$(command -v docker >/dev/null && echo docker || echo podman)
 
 [[ -f .env ]] || { echo "Missing .env: cp .env.template .env" >&2; exit 1; }
 set -a; source .env; set +a
@@ -41,7 +43,7 @@ helm upgrade --install spire spiffe/spire --version "$SPIRE_CHART_VERSION" \
   -n spire-server -f spire-values.yaml --wait --timeout 10m
 
 step "Build the MCP server and agent image"
-docker build -t "$IMAGE" app
+"$BUILD" build -t "$IMAGE" app
 kind load docker-image --name "$CLUSTER" "$IMAGE"
 
 step "Deploy the MCP server and two agents"
