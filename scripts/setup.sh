@@ -44,7 +44,14 @@ helm upgrade --install spire spiffe/spire --version "$SPIRE_CHART_VERSION" \
 
 step "Build the MCP server and agent image"
 "$BUILD" build -t "$IMAGE" app
-kind load docker-image --name "$CLUSTER" "$IMAGE"
+if [[ "$BUILD" == docker ]]; then
+  kind load docker-image --name "$CLUSTER" "$IMAGE"
+else
+  # kind load docker-image runs docker save, so hand Podman's image over as an archive.
+  podman save -o "${TMPDIR:-/tmp}/mcpguard-demo.tar" "$IMAGE"
+  kind load image-archive --name "$CLUSTER" "${TMPDIR:-/tmp}/mcpguard-demo.tar"
+  rm -f "${TMPDIR:-/tmp}/mcpguard-demo.tar"
+fi
 
 step "Deploy the MCP server and two agents"
 kubectl apply -f workloads.yaml
